@@ -1,6 +1,8 @@
 # Playbooks de Ansible para automatización de servidores
 
-Este repositorio contiene una colección de playbooks de Ansible diseñados para automatizar el aprovisionamiento, la configuración y el refuerzo de seguridad (hardening) de servidores Linux.
+> **Laboratorio personal de aprendizaje.** Playbooks de práctica que escribo para entender Ansible a fondo. Funcionan y pasan ansible-lint, pero no los mantengo como un producto.
+
+Colección de playbooks de Ansible para practicar el aprovisionamiento, la configuración y el refuerzo de seguridad (hardening) de servidores Linux.
 Actualmente soporta y detecta automáticamente: **Debian/Ubuntu, RHEL/CentOS, Archlinux, SUSE y Alpine Linux**.
 
 ## Características
@@ -8,11 +10,11 @@ Actualmente soporta y detecta automáticamente: **Debian/Ubuntu, RHEL/CentOS, Ar
 *   **Soporte Multi-OS**: Detección automática de familia de SO y carga dinámica de variables (`Debian.yml`, `RedHat.yml`, etc.).
 *   **Fail-Fast Strategy**: Validación temprana del sistema operativo para evitar ejecuciones erróneas.
 *   **Aprovisionamiento Automatizado**: Instalación de paquetes esenciales (`common`) y gestión de repositorios.
-*   **Seguridad Avanzada**:
+*   **Hardening básico**:
     * **Firewall Inteligente**: Abstracción automática entre `ufw` (Debian/Ubuntu) y `firewalld` (RHEL/CentOS).
     * **SSH Hardening**: Configuración parametrizable de puertos y permisos de root.
     * **Fail2Ban**: Instalación y activación automática para prevenir intrusiones.
-*   **Docker Production-Ready**:
+*   **Instalación de Docker**:
     * Instalación segura usando repositorios oficiales (sin `apt-key` deprecated).
     * Soporte para arquitecturas `amd64` y `arm64`.
     * Configuración automática de **Log Rotation** en `daemon.json`.
