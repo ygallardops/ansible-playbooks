@@ -1,107 +1,101 @@
-# Playbooks de Ansible para automatización de servidores
+# Playbooks de Ansible para configurar servidores Linux
 
-> **Laboratorio personal de aprendizaje.** Playbooks de práctica que escribo para entender Ansible a fondo. Funcionan y pasan ansible-lint, pero no los mantengo como un producto.
+[![Ansible Lint](https://github.com/ygallardops/ansible-playbooks/actions/workflows/lint.yml/badge.svg)](https://github.com/ygallardops/ansible-playbooks/actions/workflows/lint.yml)
+[![Licencia MIT](https://img.shields.io/github/license/ygallardops/ansible-playbooks)](LICENSE)
 
-Colección de playbooks de Ansible para practicar el aprovisionamiento, la configuración y el refuerzo de seguridad (hardening) de servidores Linux.
-Actualmente soporta y detecta automáticamente: **Debian/Ubuntu, RHEL/CentOS, Archlinux, SUSE y Alpine Linux**.
+> **Laboratorio personal de aprendizaje.** Playbooks de práctica que escribo para entender Ansible a fondo. Pasan `ansible-lint` en CI, pero no los mantengo como un producto.
 
-## Características
+Cuatro roles para preparar un servidor Linux: paquetes base, refuerzo de seguridad (hardening) básico y Docker. Cada rol detecta el sistema operativo y carga sus variables específicas.
 
-*   **Soporte Multi-OS**: Detección automática de familia de SO y carga dinámica de variables (`Debian.yml`, `RedHat.yml`, etc.).
-*   **Fail-Fast Strategy**: Validación temprana del sistema operativo para evitar ejecuciones erróneas.
-*   **Aprovisionamiento Automatizado**: Instalación de paquetes esenciales (`common`) y gestión de repositorios.
-*   **Hardening básico**:
-    * **Firewall Inteligente**: Abstracción automática entre `ufw` (Debian/Ubuntu) y `firewalld` (RHEL/CentOS).
-    * **SSH Hardening**: Configuración parametrizable de puertos y permisos de root.
-    * **Fail2Ban**: Instalación y activación automática para prevenir intrusiones.
-*   **Instalación de Docker**:
-    * Instalación segura usando repositorios oficiales (sin `apt-key` deprecated).
-    * Soporte para arquitecturas `amd64` y `arm64`.
-    * Configuración automática de **Log Rotation** en `daemon.json`.
-    * Bootstrap automático para Python en Alpine Linux.
-*   **Idempotent**: Seguro de ejecutar múltiples veces sin efectos secundarios.
+## Qué hace cada rol
 
-## Estructura del repositorio
+| Rol | Qué hace | Sistemas con variables propias |
+| --- | --- | --- |
+| `bootstrap` | Instala Python en Alpine, que no lo trae, para que Ansible pueda operar. | Alpine |
+| `common` | Instala paquetes base, fija la zona horaria en UTC y, si se pide, actualiza el sistema. | Debian, Red Hat, Amazon Linux, Arch Linux, SUSE y Alpine |
+| `security` | Firewall (`ufw` o `firewalld`), SSH sin acceso root ni contraseña, y Fail2Ban. | Solo las familias Debian y Red Hat |
+| `docker` | Instala Docker y el plugin Compose desde los repositorios oficiales y configura la rotación de logs en `daemon.json`. | Debian, Ubuntu, Red Hat, Amazon Linux, Arch Linux, SUSE y Alpine |
 
-El proyecto sigue una arquitectura modular separando lógica (`tasks`), datos internos (`vars`) y configuración de usuario (`defaults`).
+> [!NOTE]
+> `common` y `docker` se detienen al inicio con un mensaje claro si el sistema no es de una familia soportada. `security` no tiene variables para Arch Linux, SUSE ni Alpine, así que en esos sistemas falla al cargarlas; si los usas, quita ese rol de `site.yml`.
 
-```
+Otros detalles:
+
+- En Debian y Ubuntu, el repositorio de Docker se firma con un archivo de claves en `/etc/apt/keyrings`, sin el obsoleto `apt-key`, y toma la arquitectura del servidor (`amd64` o `arm64`).
+- Los roles están pensados para ser idempotentes: ejecutarlos otra vez no debería cambiar nada si el servidor ya está en el estado esperado.
+
+## Estructura
+
+Cada rol separa la lógica (`tasks`), los datos internos por sistema operativo (`vars`) y lo que puedes sobrescribir (`defaults`).
+
+```text
 .
-├── ansible.cfg             # Configuración global
-├── inventory.ini           # Inventario de servidores
-├── site.yml                # Playbook principal (orquestador)
+├── ansible.cfg              # Configuración global
+├── inventory.ini            # Inventario de servidores
+├── site.yml                 # Playbook principal
 ├── collections/
-│   └── requirements.yml    # Dependencias externas
+│   └── requirements.yml     # community.general y ansible.posix
 ├── roles/
-│   ├── bootstrap/          # Preparación inicial (Python raw install)
-│   ├── common/             # Paquetes base y Timezone
-│   │   ├── tasks/          # Lógica principal con selectores de SO
-│   │   ├── handlers/       # Reinicio de servicios (cron)
-│   │   └── vars/           # Variables específicas (Debian.yml, Alpine.yml...)
-│   ├── docker/             # Motor de contenedores y Compose
-│   │   ├── defaults/       # Variables sobrescribibles (usuarios, log options)
-│   │   ├── handlers/       # Reinicio del servicio Docker
-│   │   ├── tasks/          # Instalación inteligente por familia de SO
-│   │   └── vars/           # Lógica interna (nombres de paquetes, repos)
-│   └── security/           # Firewall (UFW/Firewalld), SSH Hardening, Fail2ban
-│       ├── defaults/       # Políticas configurables (puertos, root login)
-│       ├── handlers/       # Reinicio de servicios (sshd, firewall)
-│       ├── tasks/          # Lógica de hardening multi-OS
-│       └── vars/           # Nombres de servicios por OS (Debian.yml, RedHat.yml)
-└── .github/
-    └── workflows/          # CI/CD (Ansible Lint)
+│   ├── bootstrap/           # Python en Alpine
+│   ├── common/              # Paquetes base y zona horaria
+│   ├── security/            # Firewall, SSH y Fail2Ban
+│   └── docker/              # Docker y Compose
+└── .github/workflows/
+    └── lint.yml             # ansible-lint en CI
 ```
 
 ## Uso
 
-1.  **Clona el repositorio:**
-    ```bash
-    git clone https://github.com/ygallardops/ansible-playbooks.git
-    cd ansible-playbooks
-    ```
+1. Clona el repositorio:
 
-2. **Instalar dependencias (Colecciones):**
-    ```bash
-    ansible-galaxy install -r collections/requirements.yml
-    ```
+   ```bash
+   git clone https://github.com/ygallardops/ansible-playbooks.git
+   cd ansible-playbooks
+   ```
 
-3.  **Configurar el inventario:**
-    Edita el archivo `inventory.ini` con las direcciones IP de tus servidores destino.
-    ```Ini, TOML
-    [servers]
-    192.168.1.10 ansible_user=ubuntu
-    192.168.1.11 ansible_user=root # Ejemplo para Alpine 
-    ```
+2. Instala las colecciones:
 
-4.  **Ejecuta el Playbook:**
-    ```bash
-    ansible-playbook -i inventory.ini site.yml
-    ```
+   ```bash
+   ansible-galaxy install -r collections/requirements.yml
+   ```
 
-## Variables Principales
+3. Edita `inventory.ini` con las direcciones de tus servidores:
 
-| Variable | Descripción | Default |
-| :--- | :--- | :--- |
-| `docker_users` | Lista de usuarios a añadir al grupo docker | `['ansible_user_id']` |
-| `common_upgrade_system` | Si es `true`, actualiza todos los paquetes del sistema | `false` |
-| `docker_daemon_options` | Configuración JSON para `daemon.json` | `{ "log-driver": "json-file"... }` |
+   ```ini
+   [servers]
+   192.168.1.10 ansible_user=ubuntu
+   192.168.1.11 ansible_user=root  # Ejemplo para Alpine
+   ```
 
-### Variables de Seguridad (Role: Security)
+4. Ejecuta el playbook:
 
-| Variable | Descripción | Default |
-| :--- | :--- | :--- |
-| `security_ssh_port` | Puerto donde escuchará SSH (se abre en firewall automáticamente) | `22` |
-| `security_ssh_permit_root_login` | Permitir acceso root por SSH (`yes`/`no`) | `"no"` |
-| `security_enable_firewall` | Activar gestión de firewall | `true` |
-| `security_allowed_ports` | Lista de puertos TCP a abrir (ej. `[22, 8080]`) | `[22, 80, 443]` |
-| `security_enable_fail2ban` | Instalar y activar servicio Fail2Ban | `true` |
+   ```bash
+   ansible-playbook -i inventory.ini site.yml
+   ```
 
-## CI/CD
+## Variables
 
-Este repositorio utiliza **GitHub Actions** para asegurar la calidad del código. Cada push desencadena un flujo de trabajo que:
-*   Analiza la sintaxis YAML (Linting).
-*   Ejecuta `ansible-lint` para garantizar buenas prácticas.
+| Variable | Descripción | Valor por defecto |
+| --- | --- | --- |
+| `common_upgrade_system` | Si es `true`, actualiza todos los paquetes del sistema. | `false` |
+| `docker_users` | Usuarios que se agregan al grupo `docker`. | El usuario de la conexión |
+| `docker_daemon_options` | Contenido de `/etc/docker/daemon.json`. | `overlay2` y logs `json-file` con rotación |
+
+### Rol `security`
+
+| Variable | Descripción | Valor por defecto |
+| --- | --- | --- |
+| `security_ssh_port` | Puerto de SSH; se abre en el firewall. | `22` |
+| `security_ssh_permit_root_login` | Permite el acceso root por SSH (`yes` o `no`). | `"no"` |
+| `security_ssh_password_authentication` | Permite iniciar sesión por SSH con contraseña. | `"no"` |
+| `security_enable_firewall` | Activa la gestión del firewall. | `true` |
+| `security_allowed_ports` | Puertos TCP que se abren. | `[22, 80, 443]` |
+| `security_enable_fail2ban` | Instala y activa Fail2Ban. | `true` |
+
+## CI
+
+Cada push y pull request hacia `main` ejecuta `ansible-lint` con GitHub Actions ([`lint.yml`](.github/workflows/lint.yml)).
 
 ## Licencia
 
-MIT
+[MIT](LICENSE)
