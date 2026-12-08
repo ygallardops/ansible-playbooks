@@ -1,0 +1,66 @@
+name: Pruebas en contenedores
+
+# Ejecuta los roles de verdad contra contenedores de cada familia.
+# Los contenedores no tienen systemd ni OpenRC arrancados, así que solo se
+# prueban las tareas que no gestionan servicios: arranque, variables por
+# sistema, caché e instalación de paquetes (incluidos EPEL y Fail2Ban).
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+jobs:
+  roles:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Alpine sin Python: prueba que bootstrap lo instale antes de los facts
+          - name: alpine
+            image: alpine:3.20
+            tags: bootstrap,common:checks,common:vars,common:cache,common:install
+          - name: debian
+            image: debian:12
+            prepare: apt-get update && apt-get install -y python3
+            tags: bootstrap,common:checks,common:vars,common:cache,common:install,security:vars,security:install
+          - name: rocky
+            image: rockylinux/rockylinux:9
+            tags: bootstrap,common:checks,common:vars,common:cache,common:install,security:vars,security:install
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install Ansible
+        run: |
+          pip install ansible
+          ansible-galaxy collection install -r collections/requirements.yml
+          ansible-galaxy collection install community.docker
+
+      - name: Start container
+        run: |
+          docker run -d --name ${{ matrix.name }} ${{ matrix.image }} sleep infinity
+          if [ -n "${{ matrix.prepare }}" ]; then
+            docker exec ${{ matrix.name }} sh -c "${{ matrix.prepare }}"
+          fi
+
+      # El contenedor corre como root y no tiene sudo: se desactiva become.
+      - name: Run site.yml
+        run: |
+          ansible-playbook site.yml \
+            -i "${{ matrix.name }}," \
+            -c community.docker.docker -u root \
+            -e ansible_become=false \
+            --tags "${{ matrix.tags }}"
+
+      - name: Check results
+        run: |
+          docker exec ${{ matrix.name }} python3 --version
+          docker exec ${{ matrix.name }} sh -c 'command -v git curl htop'
+          if [ "${{ matrix.name }}" != alpine ]; then
+            docker exec ${{ matrix.name }} sh -c 'command -v fail2ban-client'
+          fi
