@@ -16,6 +16,10 @@ security_allowed_ports:
   - 80
   - 443
 
+# Puertos que se abren de verdad: los de arriba más el de SSH, para que
+# cambiar security_ssh_port no deje el servidor sin acceso.
+security_firewall_ports: "{{ (security_allowed_ports + [security_ssh_port | int]) | unique }}"
+
 # ============================================
 # FAIL2BAN
 # ============================================

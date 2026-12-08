@@ -11,15 +11,20 @@ Cuatro roles para preparar un servidor Linux: paquetes base, refuerzo de segurid
 
 | Rol | Qué hace | Sistemas con variables propias |
 | --- | --- | --- |
-| `bootstrap` | Instala Python en Alpine, que no lo trae, para que Ansible pueda operar. | Alpine |
+| `bootstrap` | Instala Python en Alpine, que no lo trae, y recién entonces recoge los datos del servidor (facts). | Alpine |
 | `common` | Instala paquetes base, fija la zona horaria en UTC y, si se pide, actualiza el sistema. | Debian, Red Hat, Amazon Linux, Arch Linux, SUSE y Alpine |
-| `security` | Firewall (`ufw` o `firewalld`), SSH sin acceso root ni contraseña, y Fail2Ban. | Solo las familias Debian y Red Hat |
+| `security` | Firewall (`ufw` o `firewalld`), SSH sin acceso root ni contraseña, y Fail2Ban (en Red Hat, desde EPEL). | Solo las familias Debian y Red Hat |
 | `docker` | Instala Docker y el plugin Compose desde los repositorios oficiales y configura la rotación de logs en `daemon.json`. | Debian, Ubuntu, Red Hat, Amazon Linux, Arch Linux, SUSE y Alpine |
 
 > [!NOTE]
 > `common` y `docker` se detienen al inicio con un mensaje claro si el sistema no es de una familia soportada. `security` no tiene variables para Arch Linux, SUSE ni Alpine, así que en esos sistemas falla al cargarlas; si los usas, quita ese rol de `site.yml`.
 
 Otros detalles:
+
+- El primer play corre con `gather_facts: false`: recoger facts necesita Python en el servidor, así que `bootstrap` lo instala primero (solo si falta y solo donde existe `apk`) y después ejecuta `setup`.
+- El puerto de `security_ssh_port` siempre se abre en el firewall, aunque no esté en `security_allowed_ports`, para no perder el acceso al cambiarlo.
+- En RHEL, Rocky y Alma, Fail2Ban se instala desde EPEL, que el rol activa. Amazon Linux 2023 no es compatible con EPEL: ahí usa `security_enable_fail2ban: false`.
+- En sistemas con SELinux activo, cambiar `security_ssh_port` también requiere etiquetar el puerto (`semanage port -a -t ssh_port_t -p tcp <puerto>`). El rol no lo hace.
 
 - En Debian y Ubuntu, el repositorio de Docker se firma con un archivo de claves en `/etc/apt/keyrings`, sin el obsoleto `apt-key`, y toma la arquitectura del servidor (`amd64` o `arm64`).
 - Los roles están pensados para ser idempotentes: ejecutarlos otra vez no debería cambiar nada si el servidor ya está en el estado esperado.
@@ -89,7 +94,7 @@ Cada rol separa la lógica (`tasks`), los datos internos por sistema operativo (
 | `security_ssh_permit_root_login` | Permite el acceso root por SSH (`yes` o `no`). | `"no"` |
 | `security_ssh_password_authentication` | Permite iniciar sesión por SSH con contraseña. | `"no"` |
 | `security_enable_firewall` | Activa la gestión del firewall. | `true` |
-| `security_allowed_ports` | Puertos TCP que se abren. | `[22, 80, 443]` |
+| `security_allowed_ports` | Puertos TCP que se abren, además del de SSH. | `[22, 80, 443]` |
 | `security_enable_fail2ban` | Instala y activa Fail2Ban. | `true` |
 
 ## CI

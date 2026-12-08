@@ -2,6 +2,7 @@
 - name: Base Server Configuration
   hosts: all
   become: true
+  gather_facts: false  # bootstrap instala Python y luego recoge los facts
   roles:
     - bootstrap
     - common
