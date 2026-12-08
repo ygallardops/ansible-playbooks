@@ -48,7 +48,8 @@ Cada rol separa la lógica (`tasks`), los datos internos por sistema operativo (
 │   ├── security/            # Firewall, SSH y Fail2Ban
 │   └── docker/              # Docker y Compose
 └── .github/workflows/
-    └── lint.yml             # ansible-lint en CI
+    ├── lint.yml             # ansible-lint en CI
+    └── test.yml             # Roles aplicados a contenedores en CI
 ```
 
 ## Uso
@@ -102,6 +103,8 @@ Cada rol separa la lógica (`tasks`), los datos internos por sistema operativo (
 ## CI
 
 Cada push y pull request hacia `main` ejecuta `ansible-lint` con GitHub Actions ([`lint.yml`](.github/workflows/lint.yml)).
+
+Además, cada push ejecuta [`test.yml`](.github/workflows/test.yml), que aplica los roles a contenedores de Alpine 3.20, Debian 12 y Rocky Linux 9 y comprueba que queden instalados Python, los paquetes base y, en Debian y Rocky, Fail2Ban. Los contenedores no arrancan systemd ni OpenRC, así que esa prueba no cubre las tareas que gestionan servicios (firewall, SSH, cron, Docker) ni el rol `docker`.
 
 ## Licencia
 
