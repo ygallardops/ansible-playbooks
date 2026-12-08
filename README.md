@@ -1,7 +1,7 @@
 # Playbooks de Ansible para configurar servidores Linux
 
 [![Ansible Lint](https://github.com/ygallardops/ansible-playbooks/actions/workflows/lint.yml/badge.svg)](https://github.com/ygallardops/ansible-playbooks/actions/workflows/lint.yml)
-[![Licencia MIT](https://img.shields.io/github/license/ygallardops/ansible-playbooks)](LICENSE)
+[![Licencia MIT](.github/badges/licencia-mit.svg)](LICENSE)
 
 > **Laboratorio personal de aprendizaje.** Playbooks de práctica que escribo para entender Ansible a fondo. Pasan `ansible-lint` en CI, pero no los mantengo como un producto.
 
