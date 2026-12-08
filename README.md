@@ -23,7 +23,9 @@ Otros detalles:
 
 - El primer play corre con `gather_facts: false`: recoger facts necesita Python en el servidor, así que `bootstrap` lo instala primero (solo si falta y solo donde existe `apk`) y después ejecuta `setup`.
 - El puerto de `security_ssh_port` siempre se abre en el firewall, aunque no esté en `security_allowed_ports`, para no perder el acceso al cambiarlo.
-- En RHEL, Rocky y Alma, Fail2Ban se instala desde EPEL, que el rol activa. Amazon Linux 2023 no es compatible con EPEL: ahí usa `security_enable_fail2ban: false`.
+- En RHEL, Rocky y Alma, `common` activa EPEL, de donde vienen `htop` y Fail2Ban. Por eso `security` necesita que `common` se ejecute antes, como en `site.yml`.
+- En la familia Red Hat no se pide `curl`: EL9 trae `curl` o `curl-minimal`, y pedir uno cuando está el otro choca.
+- Amazon Linux 2023 no es compatible con EPEL: ahí usa `security_enable_fail2ban: false`.
 - En sistemas con SELinux activo, cambiar `security_ssh_port` también requiere etiquetar el puerto (`semanage port -a -t ssh_port_t -p tcp <puerto>`). El rol no lo hace.
 
 - En Debian y Ubuntu, el repositorio de Docker se firma con un archivo de claves en `/etc/apt/keyrings`, sin el obsoleto `apt-key`, y toma la arquitectura del servidor (`amd64` o `arm64`).

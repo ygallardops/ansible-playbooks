@@ -16,26 +16,7 @@
 # ============================================
 # 2. Instalacion de paquetes de seguridad
 # ============================================
-# Fail2Ban no está en los repositorios base de RHEL, Rocky ni Alma: viene de EPEL.
-# Amazon Linux 2023 no es compatible con EPEL; ahí hay que desactivar Fail2Ban.
-- name: Enable EPEL for Fail2Ban (RedHat family)
-  when:
-    - ansible_os_family == 'RedHat'
-    - ansible_distribution != 'Amazon'
-    - security_enable_fail2ban | bool
-  become: true
-  tags: [security, security:install]
-  block:
-    - name: Import EPEL GPG key
-      ansible.builtin.rpm_key:
-        key: "https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-{{ ansible_distribution_major_version }}"
-        state: present
-
-    - name: Install epel-release
-      ansible.builtin.dnf:
-        name: "https://dl.fedoraproject.org/pub/epel/epel-release-latest-{{ ansible_distribution_major_version }}.noarch.rpm"
-        state: present
-
+# En la familia Red Hat, Fail2Ban viene de EPEL, que activa el rol common.
 - name: Install security packages
   ansible.builtin.package:
     name: "{{ [security_firewall_package] + (['fail2ban'] if security_enable_fail2ban | bool else []) }}"

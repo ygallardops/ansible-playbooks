@@ -1,8 +1,8 @@
 ---
 common_cron_service: crond
 
+# Sin curl: EL9 trae curl o curl-minimal, y pedir curl choca con curl-minimal.
 common_packages:
-  - curl
   - git
   - htop
   - vim-enhanced

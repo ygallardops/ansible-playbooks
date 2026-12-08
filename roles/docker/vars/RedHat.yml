@@ -3,4 +3,5 @@ docker_arch: "{{ ansible_architecture }}"
 docker_repo_distro: "redhat"
 
 docker_python_package: "python3-pip"
+docker_curl_package: ""  # EL9 trae curl o curl-minimal
 docker_service_name: docker
