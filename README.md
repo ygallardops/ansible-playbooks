@@ -106,6 +106,10 @@ Cada push y pull request hacia `main` ejecuta `ansible-lint` con GitHub Actions 
 
 Además, cada push ejecuta [`test.yml`](.github/workflows/test.yml), que aplica los roles a contenedores de Alpine 3.20, Debian 12 y Rocky Linux 9 y comprueba que queden instalados Python, los paquetes base y, en Debian y Rocky, Fail2Ban. Los contenedores no arrancan systemd ni OpenRC, así que esa prueba no cubre las tareas que gestionan servicios (firewall, SSH, cron, Docker) ni el rol `docker`.
 
+## Autor
+
+Yerson Gallardo. Más proyectos y casos de estudio en [yersongallardo.com](https://yersongallardo.com/).
+
 ## Licencia
 
 [MIT](LICENSE)
